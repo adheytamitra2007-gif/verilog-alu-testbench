@@ -1,0 +1,49 @@
+`timescale 1ns/1ps
+
+module alu_tb;
+    reg  [7:0] A, B;
+    reg  [3:0] opcode;
+    wire [7:0] result;
+    wire zero, carry, overflow;
+
+    alu uut (
+        .A(A), .B(B), .opcode(opcode),
+        .result(result), .zero(zero),
+        .carry(carry), .overflow(overflow)
+    );
+
+    task check;
+        input [3:0] op;
+        input [7:0] a, b;
+        begin
+            opcode = op;
+            A = a;
+            B = b;
+            #10;
+            $display("%0t | op=%b A=%h B=%h | result=%h zero=%b carry=%b overflow=%b",
+                     $time, opcode, A, B, result, zero, carry, overflow);
+        end
+    endtask
+
+    initial begin
+        $dumpfile("alu_waveform.vcd");
+        $dumpvars(0, alu_tb);
+
+        $display("TIME | OPCODE A B | RESULT ZERO CARRY OVERFLOW");
+        check(4'b0000, 8'h14, 8'h09); // 14 + 09 = 1D
+        check(4'b0000, 8'hF0, 8'h30); // carry test
+        check(4'b0001, 8'h25, 8'h05); // 25 - 05 = 20
+        check(4'b0010, 8'hAC, 8'h5A); // AND
+        check(4'b0011, 8'hAC, 8'h5A); // OR
+        check(4'b0100, 8'hAC, 8'h5A); // XOR
+        check(4'b0101, 8'h0F, 8'h00); // NOT A
+        check(4'b0110, 8'h81, 8'h00); // shift left
+        check(4'b0111, 8'h81, 8'h00); // shift right
+        check(4'b1000, 8'h03, 8'h07); // less-than true
+        check(4'b1001, 8'h22, 8'h22); // equality true
+        check(4'b1111, 8'h12, 8'h34); // invalid opcode
+        #10;
+        $display("Simulation completed.");
+        $finish;
+    end
+endmodule
