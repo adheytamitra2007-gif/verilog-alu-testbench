@@ -1,0 +1,41 @@
+// 8-bit Arithmetic Logic Unit (ALU)
+// Operations selected by 4-bit opcode.
+module alu (
+    input  wire [7:0] A,
+    input  wire [7:0] B,
+    input  wire [3:0] opcode,
+    output reg  [7:0] result,
+    output reg        zero,
+    output reg        carry,
+    output reg        overflow
+);
+
+    always @(*) begin
+        result   = 8'b0;
+        carry    = 1'b0;
+        overflow = 1'b0;
+
+        case (opcode)
+            4'b0000: begin // ADD
+                {carry, result} = {1'b0, A} + {1'b0, B};
+                overflow = (~(A[7] ^ B[7])) & (result[7] ^ A[7]);
+            end
+            4'b0001: begin // SUBTRACT: A - B
+                result = A - B;
+                carry = (A >= B); // 1 means no borrow
+                overflow = (A[7] ^ B[7]) & (result[7] ^ A[7]);
+            end
+            4'b0010: result = A & B;       // AND
+            4'b0011: result = A | B;       // OR
+            4'b0100: result = A ^ B;       // XOR
+            4'b0101: result = ~A;          // NOT A
+            4'b0110: result = A << 1;      // Logical shift left
+            4'b0111: result = A >> 1;      // Logical shift right
+            4'b1000: result = (A < B) ? 8'd1 : 8'd0; // Unsigned less-than
+            4'b1001: result = (A == B) ? 8'd1 : 8'd0;// Equality
+            default: result = 8'b0;
+        endcase
+
+        zero = (result == 8'b0);
+    end
+endmodule
